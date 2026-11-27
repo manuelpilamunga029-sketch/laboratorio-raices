@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio de raíces</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool, precise like a lab notebook
+   IDEA a scientific plate: the curve, the bracket and the tangents drawn like a textbook figure that moves
+   PICTURE large live plot of f(x) with each iteration's geometry, stepping toward the root
+   COLOUR white ground, ink #10131a, carmine for the root and errors, prussian for structure; method colours as in the article
+   TYPE Literata display + Inter for controls and numbers
+   LAYOUT laptop: controls left, plot right, then table + convergence; phone: title, plot, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5b6170,#9aa1b2);--rule:light-dark(#e3e6ec,#262b36);--panel:light-dark(#f4f6f9,#161a22);--car:light-dark(#c1121f,#ff5a63);--pru:light-dark(#0b4f8a,#6aa8e8);--grid:light-dark(#eceef2,#20242e);
+--m0:#257de0;--m1:#f47230;--m2:#00b894;--m3:#e09a00;--m4:#e0699b}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Literata,Georgia,serif;font-weight:700;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:6px}
+p{margin:0 0 10px;max-width:68ch}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{border-bottom:3px solid var(--ink);padding-bottom:18px}
+.lede{color:var(--mute);margin-top:8px}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px}
+nav a{color:var(--pru);font-weight:600;text-decoration:none;font-size:15px}
+nav a:hover{text-decoration:underline}
+.lab{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;margin-top:22px}
+.ctl{display:flex;flex-direction:column;gap:14px}
+label,.lab-l{font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:4px}
+select,input[type=text],input[type=number]{font:16px Inter,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+select:focus,input:focus,button:focus-visible{outline:2px solid var(--pru);outline-offset:1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;font:600 14px Inter,sans-serif;min-height:40px;padding:6px 10px;border-radius:999px;border:1.5px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:6px;justify-content:center}
+.seg button i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.btns{display:flex;gap:6px}
+.btns button{flex:1 1 0;font:600 15px Inter,sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+.btns button.go{flex:2.2 1 0;background:var(--pru);border-color:var(--pru);color:#fff}
+.btns button:hover{filter:brightness(1.06)}
+.read{background:var(--panel);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.read div span{display:block;font-size:12px;color:var(--mute)}
+.read div b{font:600 18px Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read .big{grid-column:1/-1}
+.read .big b{font:700 26px Literata,serif;letter-spacing:-.01em}
+.msg{font-size:14px;color:var(--car);min-height:1.2em}
+.fig{position:relative;min-height:440px;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--bg)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.s{min-height:300px}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.cap{font-size:14px;color:var(--mute);margin-top:6px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:28px}
+.tbl{height:300px;overflow:auto;border:1px solid var(--rule);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:var(--panel);text-align:right;padding:8px 10px;font-weight:600;color:var(--mute)}
+td{text-align:right;padding:6px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tr.cur td{background:color-mix(in srgb,var(--pru) 14%,transparent);font-weight:600}
+.alt{background:var(--panel)}
+.bars{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:10px;align-items:center}
+.bar .t{height:26px;background:var(--grid);border-radius:4px;overflow:hidden}
+.bar .t div{height:100%;border-radius:0 4px 4px 0;transition:width .5s}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.bar .n{font-weight:600}
+.calc{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;margin-top:18px;align-items:start}
+.sl{margin-bottom:14px}
+.sl .h{display:flex;justify-content:space-between;align-items:baseline}
+.sl output{font-weight:700;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--pru);min-height:36px}
+.result{font:700 clamp(44px,6vw,64px)/1 Literata,serif;letter-spacing:-.02em;color:var(--car);margin:6px 0 4px;white-space:nowrap}
+.sub{color:var(--mute);font-size:15px}
+.mini{margin-top:14px;font-size:14px}
+.mini td,.mini th{padding:5px 8px}
+.ok{color:var(--m2);font-weight:600}.no{color:var(--car);font-weight:600}
+footer{border-top:1px solid var(--rule);color:var(--mute);font-size:14px}
+@media(max-width:860px){.lab,.calc{grid-template-columns:minmax(0,1fr)}.lab .figbox{order:-1}.duo{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{min-height:330px}.bar{grid-template-columns:96px minmax(0,1fr) 78px}.read .big b{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.bar .t div{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap top">
+  <h1>Laboratorio de raíces</h1>
+  <p class="lede">Mira cómo cinco métodos numéricos persiguen la raíz de una ecuación, paso a paso, y úsalos en dos problemas reales de redes.</p>
+  <nav><a href="#lab">Paso a paso</a><a href="#carrera">Carrera de métodos</a><a href="#tcp">Calculadora TCP</a><a href="#erlang">Calculadora Erlang B</a></nav>
+</div></header>
+
+<section class="band" id="lab" style="padding-top:0"><div class="wrap">
+  <div class="lab">
+    <div class="ctl">
+      <div><label for="fsel">Función</label><select id="fsel"></select></div>
+      <div id="custBox" hidden><label for="fexpr">Escribe f(x)</label><input id="fexpr" type="text" value="x^3 - 2*x - 5" spellcheck="false"></div>
+      <div class="row2"><div><label for="ia">Extremo a</label><input id="ia" type="number" step="any"></div><div><label for="ib">Extremo b</label><input id="ib" type="number" step="any"></div></div>
+      <div><span class="lab-l">Método</span><div class="seg" id="mseg"></div></div>
+      <div class="btns"><button id="bPrev" aria-label="Paso anterior">◀</button><button id="bPlay" class="go">Reproducir</button><button id="bNext" aria-label="Paso siguiente">▶</button><button id="bReset" aria-label="Reiniciar">↺</button></div>
+      <div class="read">
+        <div class="big"><span>Aproximación actual x<sub>k</sub></span><b id="rX">—</b></div>
+        <div><span>Iteración</span><b id="rK">0</b></div>
+        <div><span>Evaluaciones de f</span><b id="rE">0</b></div>
+        <div><span>Error |x<sub>k</sub> − raíz|</span><b id="rErr">—</b></div>
+        <div><span>Estado</span><b id="rS">—</b></div>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="figbox"><div class="fig" id="plot"><svg id="ps" role="img" aria-label="Gráfica de f(x) con las iteraciones del método"></svg></div>
+      <p class="cap" id="pcap"></p></div>
+  </div>
+  <div class="duo">
+    <div><h2>Tabla de iteraciones</h2><div class="tbl"><table><thead><tr><th>k</th><th>x<sub>k</sub></th><th>f(x<sub>k</sub>)</th><th>error</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+    <div><h2>Qué tan rápido converge</h2><div class="fig s" id="conv"><svg id="cs" role="img" aria-label="Error por iteración de los cinco métodos"></svg></div>
+      <p class="cap">Error en escala logarítmica: cada línea de la cuadrícula es 10 veces más preciso. El método elegido va en trazo grueso.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="carrera"><div class="wrap">
+  <h2>Carrera de métodos</h2>
+  <p>Evaluaciones de f que necesita cada método para llegar a 12 cifras en la función elegida arriba. Menos es mejor; Newton cuenta f y f′.</p>
+  <div class="bars" id="bars"></div>
+</div></section>
+
+<section class="band" id="tcp"><div class="wrap">
+  <h2>¿Cuánta pérdida aguanta tu conexión TCP?</h2>
+  <p>Invierte la ecuación de throughput de TCP (Padhye et al., RFC 5348) para hallar la tasa de pérdida máxima que permite sostener una velocidad objetivo.</p>
+  <div class="calc">
+    <div>
+      <div class="sl"><div class="h"><label for="sRtt">Tiempo de ida y vuelta (RTT)</label><output id="oRtt"></output></div><input type="range" id="sRtt" min="5" max="400" step="1" value="100"></div>
+      <div class="sl"><div class="h"><label for="sRate">Velocidad objetivo</label><output id="oRate"></output></div><input type="range" id="sRate" min="0" max="100" step="1" value="45"></div>
+      <span class="lab-l">Pérdida máxima tolerable</span>
+      <div class="result" id="tP">—</div>
+      <div class="sub" id="tSub"></div>
+      <table class="mini"><thead><tr><th>Método</th><th>Escala lineal</th><th>Escala log</th></tr></thead><tbody id="tMeth"></tbody></table>
+    </div>
+    <div><div class="fig s" id="tfig"><svg id="ts" role="img" aria-label="Pérdida máxima frente al RTT"></svg></div>
+      <p class="cap">Pérdida máxima según el RTT para la velocidad elegida (segmentos de 1 460 bytes, t<sub>RTO</sub> = 4·RTT). El punto rojo es tu caso.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="erlang"><div class="wrap">
+  <h2>¿Cuántos canales necesitas?</h2>
+  <p>Con la fórmula de Erlang B: dado el tráfico ofrecido y el bloqueo máximo aceptable, calcula el número de canales (líneas VoIP, troncales, licencias simultáneas).</p>
+  <div class="calc">
+    <div>
+      <div class="sl"><div class="h"><label for="sA">Tráfico ofrecido</label><output id="oA"></output></div><input type="range" id="sA" min="1" max="300" step="1" value="100"></div>
+      <div class="sl"><div class="h"><label for="sB">Bloqueo máximo</label><output id="oB"></output></div><input type="range" id="sB" min="1" max="100" step="1" value="10"></div>
+      <span class="lab-l">Canales necesarios</span>
+      <div class="result" id="eN">—</div>
+      <div class="sub" id="eSub"></div>
+    </div>
+    <div><div class="fig s" id="efig"><svg id="es" role="img" aria-label="Probabilidad de bloqueo según el número de canales"></svg></div>
+      <p class="cap">Probabilidad de bloqueo según el número de canales. La línea roja es tu límite; la barra destacada es la respuesta.</p></div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">Acompaña al artículo “Desempeño de métodos numéricos de búsqueda de raíces en problemas de ingeniería de redes”. Todo se calcula en tu navegador con los mismos algoritmos del código en Python.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const TOL=1e-12,MAXIT=1000;
+const M=[{k:'bis',n:'Bisección'},{k:'fp',n:'Falsa posición'},{k:'ill',n:'Illinois'},{k:'new',n:'Newton-Raphson'},{k:'sec',n:'Secante'}];
+const COL=i=>getComputedStyle(document.documentElement).getPropertyValue('--m'+i).trim();
+const BANK=[
+ {n:'x³ + 4x² − 10',f:x=>x**3+4*x*x-10,d:x=>3*x*x+8*x,a:1,b:2},
+ {n:'cos x − x',f:x=>Math.cos(x)-x,d:x=>-Math.sin(x)-1,a:0,b:1},
+ {n:'sen²x − x² + 1',f:x=>Math.sin(x)**2-x*x+1,d:x=>2*Math.sin(x)*Math.cos(x)-2*x,a:1,b:2},
+ {n:'x² − eˣ − 3x + 2',f:x=>x*x-Math.exp(x)-3*x+2,d:x=>2*x-Math.exp(x)-3,a:0,b:1},
+ {n:'e^(x²+7x−30) − 1  (difícil)',f:x=>Math.exp(x*x+7*x-30)-1,d:x=>(2*x+7)*Math.exp(x*x+7*x-30),a:2.8,b:3.5},
+ {n:'x¹⁰ − 1  (casi plana)',f:x=>x**10-1,d:x=>10*x**9,a:0,b:1.3},
+ {n:'(x − 1)³  (raíz triple)',f:x=>(x-1)**3,d:x=>3*(x-1)**2,a:0,b:2.5},
+ {n:'Escribir mi propia función…',custom:true,a:2,b:3}];
+const nf=(x,d=10)=>Number.isFinite(x)?x.toFixed(d).replace('.',','):'—';
+const sci=x=>{if(!Number.isFinite(x))return '—';if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>-3&&e<4)return x.toPrecision(3).replace('.',',');const m=x/10**e;return m.toFixed(1).replace('.',',')+'·10'+String(e).replace('-','⁻').replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- métodos (mismos que metodos.py) ---------- */
+function run(k,f,df,a,b){
+ let ne=0;const F=x=>{ne++;return f(x)};const S=[];let ok=false,why='';
+ const fin=x=>Number.isFinite(x)&&Math.abs(x)<1e150;
+ if(k==='bis'||k==='fp'||k==='ill'){
+  let fa=F(a),fb=F(b);
+  if(!(fa*fb<=0))return{S,ne,ok:false,why:'f(a) y f(b) tienen el mismo signo'};
+  if(k==='bis'){for(let i=0;i<MAXIT;i++){const m=a+(b-a)/2,fm=F(m);S.push({x:m,fx:fm,lo:a,hi:b,ne});if(fm===0||(b-a)/2<=TOL*(1+Math.abs(m))){ok=true;break}if(fa*fm<0){b=m;fb=fm}else{a=m;fa=fm}}}
+  else{let xp=null;for(let i=0;i<MAXIT;i++){const x=b-fb*(b-a)/(fb-fa),fx=F(x);S.push({x,fx,lo:Math.min(a,b),hi:Math.max(a,b),ch:[[a,fa],[b,fb]],ne});
+   if(fx===0||(xp!==null&&Math.abs(x-xp)<=TOL*(1+Math.abs(x)))){ok=true;break}
+   if(fx*fb<0){a=b;fa=fb}else if(k==='ill'){fa/=2}b=x;fb=fx;xp=x}}
+ }else if(k==='new'){let x=b;for(let i=0;i<MAXIT;i++){const fx=F(x);if(fx===0){ok=true;break}ne++;const d=df(x);if(d===0||!Number.isFinite(d)){why='derivada nula';break}const xn=x-fx/d;
+   S.push({x:xn,fx:null,from:x,ffrom:fx,ne});if(!fin(xn)){why='el método diverge';break}if(Math.abs(xn-x)<=TOL*(1+Math.abs(xn))){ok=true;break}x=xn}
+  for(const s of S)if(s.fx===null&&fin(s.x))s.fx=f(s.x);
+ }else{let x0=a,x1=b,f0=F(x0),f1=F(x1);for(let i=0;i<MAXIT;i++){if(f1===0){ok=true;break}if(f1===f0){why='denominador nulo';break}const x2=x1-f1*(x1-x0)/(f1-f0);
+   if(!fin(x2)){S.push({x:x2,fx:NaN,p0:[x0,f0],p1:[x1,f1],ne});why='el método diverge';break}
+   const f2=F(x2);S.push({x:x2,fx:f2,p0:[x0,f0],p1:[x1,f1],ne});if(Math.abs(x2-x1)<=TOL*(1+Math.abs(x2))){ok=true;break}x0=x1;f0=f1;x1=x2;f1=f2}}
+ if(!ok&&!why)why='no converge en '+MAXIT+' iteraciones';
+ return{S,ne,ok,why};
+}
+
+/* ---------- estado ---------- */
+let fi=0,mi=3,k=0,R={},cur=null,alpha=NaN,timer=null;
+$('fsel').innerHTML=BANK.map((b,i)=>`<option value="${i}">${esc(b.n)}</option>`).join('');
+$('mseg').innerHTML=M.map((m,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===mi}"><i style="background:var(--m${i})"></i>${m.n}</button>`).join('');
+
+function getF(){const B=BANK[fi];if(!B.custom)return B;
+ const src=$('fexpr').value.replace(/\^/g,'**').replace(/\bsen\b/g,'sin').replace(/\bln\b/g,'log');
+ if(/[^0-9a-zA-Z_+\-*/().,\s]/.test(src))throw new Error('Usa solo números, x, + − * / ^ ( ) y funciones como sin, cos, exp, log, sqrt');
+ const g=new Function('x','with(Math){return '+src+'}');g(1.234);
+ return{f:g,d:x=>{const h=1e-6*(1+Math.abs(x));return(g(x+h)-g(x-h))/(2*h)},custom:true};
+}
+function compute(){
+ stop();$('msg').textContent='';let F;
+ try{F=getF()}catch(e){$('msg').textContent='Función no válida: '+e.message;return}
+ const a=parseFloat($('ia').value),b=parseFloat($('ib').value);
+ if(!(a<b)){$('msg').textContent='El extremo a debe ser menor que b.';return}
+ cur={f:F.f,d:F.d,a,b};R={};M.forEach(m=>R[m.k]=run(m.k,F.f,F.d,a,b));
+ // raíz de referencia: bisección muy fina, o el mejor método convergido
+ let lo=a,hi=b,fl=F.f(lo);alpha=NaN;
+ if(fl*F.f(hi)<=0){for(let i=0;i<200;i++){const m=(lo+hi)/2,fm=F.f(m);if(fm===0){lo=hi=m;break}if(fl*fm<0)hi=m;else{lo=m;fl=fm}}alpha=(lo+hi)/2}
+ else{const c=M.map(m=>R[m.k]).find(r=>r.ok);if(c)alpha=c.S[c.S.length-1].x}
+ if(fi===6)alpha=1;
+ if(Number.isNaN(alpha))$('msg').textContent='No hay cambio de signo en [a, b]: los métodos cerrados no pueden empezar. Prueba otro intervalo.';
+ k=Math.min(1,R[M[mi].k].S.length);render();bars();
+}
+function setF(i){fi=i;const B=BANK[i];$('custBox').hidden=!B.custom;$('ia').value=B.a;$('ib').value=B.b;compute()}
+
+/* ---------- gráfica principal ---------- */
+const ps=$('ps');
+function drawPlot(){
+ if(!cur)return;const W=ps.clientWidth,H=ps.clientHeight,mL=48,mR=16,mT=16,mB=34;
+ const L=cur.b-cur.a,x0=cur.a-.2*L,x1=cur.b+.2*L;const N=360,P=[];
+ for(let i=0;i<=N;i++){const x=x0+(x1-x0)*i/N,y=cur.f(x);P.push([x,y])}
+ const ys=P.map(p=>p[1]).filter(Number.isFinite).sort((p,q)=>p-q);
+ let y0=ys[Math.floor(ys.length*.04)]??-1,y1=ys[Math.floor(ys.length*.96)]??1;y0=Math.min(y0,0);y1=Math.max(y1,0);const pad=(y1-y0)*.12||1;y0-=pad;y1+=pad;
+ const X=x=>mL+(x-x0)/(x1-x0)*(W-mL-mR),Y=y=>mT+(y1-y)/(y1-y0)*(H-mT-mB);
+ let s=`<defs><clipPath id="cp"><rect x="${mL}" y="${mT}" width="${W-mL-mR}" height="${H-mT-mB}"/></clipPath></defs>`;
+ const tk=(lo,hi,n)=>{const st=10**Math.floor(Math.log10((hi-lo)/n));const m=[1,2,5,10].find(m=>(hi-lo)/(st*m)<=n)*st;const r=[];for(let v=Math.ceil(lo/m)*m;v<=hi;v+=m)r.push(+v.toPrecision(12));return r};
+ for(const v of tk(x0,x1,W<520?4:8))s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${mT}" y2="${H-mB}" stroke="var(--grid)"/><text x="${X(v)}" y="${H-12}" text-anchor="middle">${nf(v,Math.max(0,-Math.floor(Math.log10(x1-x0))+1))}</text>`;
+ for(const v of tk(y0,y1,6))s+=`<line x1="${mL}" x2="${W-mR}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${mL-6}" y="${Y(v)+4}" text-anchor="end">${sci(v)}</text>`;
+ s+=`<line x1="${mL}" x2="${W-mR}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1.2"/>`;
+ s+=`<g clip-path="url(#cp)">`;
+ const r=R[M[mi].k],st=r.S[k-1],c=COL(mi);
+ if(st&&st.lo!==undefined)s+=`<rect x="${X(st.lo)}" y="${mT}" width="${Math.max(1,X(st.hi)-X(st.lo))}" height="${H-mT-mB}" fill="${c}" opacity=".13"/>`;
+ let d='';P.forEach(([x,y],i)=>{if(!Number.isFinite(y))return;d+=(d&&Number.isFinite(P[i-1]?.[1])?'L':'M')+X(x).toFixed(1)+' '+Y(Math.max(y0-1e3*(y1-y0),Math.min(y1+1e3*(y1-y0),y))).toFixed(1)});
+ s+=`<path d="${d}" fill="none" stroke="var(--pru)" stroke-width="2.5"/>`;
+ const ln=(xa,ya,xb,yb)=>{const m=(yb-ya)/(xb-xa);const e=(x1-x0);return `<line x1="${X(xa-e)}" y1="${Y(ya-m*e)}" x2="${X(xb+e)}" y2="${Y(yb+m*e)}" stroke="${c}" stroke-width="2" stroke-dasharray="6 4"/>`};
+ r.S.slice(0,k-1).forEach(q=>{if(Number.isFinite(q.x))s+=`<circle cx="${X(q.x)}" cy="${Y(0)}" r="3.5" fill="${c}" opacity=".45"/>`});
+ if(st){
+  if(st.ch)s+=ln(st.ch[0][0],st.ch[0][1],st.ch[1][0],st.ch[1][1])+st.ch.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4.5" fill="var(--bg)" stroke="${c}" stroke-width="2"/>`).join('');
+  if(st.from!==undefined)s+=`<line x1="${X(st.from)}" y1="${Y(0)}" x2="${X(st.from)}" y2="${Y(st.ffrom)}" stroke="var(--mute)" stroke-dasharray="3 3"/>`+ln(st.from,st.ffrom,st.x,0)+`<circle cx="${X(st.from)}" cy="${Y(st.ffrom)}" r="4.5" fill="var(--bg)" stroke="${c}" stroke-width="2"/>`;
+  if(st.p0)s+=ln(st.p0[0],st.p0[1],st.p1[0],st.p1[1])+[st.p0,st.p1].map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4.5" fill="var(--bg)" stroke="${c}" stroke-width="2"/>`).join('');
+  if(Number.isFinite(st.x)){if(Number.isFinite(st.fx))s+=`<line x1="${X(st.x)}" y1="${Y(0)}" x2="${X(st.x)}" y2="${Y(st.fx)}" stroke="${c}" stroke-width="1.5"/>`;s+=`<circle cx="${X(st.x)}" cy="${Y(0)}" r="7" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`}
+ }
+ if(Number.isFinite(alpha))s+=`<path d="M${X(alpha)} ${Y(0)+9}l-6 10h12z" fill="var(--car)"/>`;
+ s+=`</g>`;
+ if(Number.isFinite(alpha)&&X(alpha)>mL&&X(alpha)<W-mR)s+=`<text x="${X(alpha)}" y="${Math.min(H-mB-6,Y(0)+34)}" text-anchor="middle" style="fill:var(--car);font-weight:600">raíz</text>`;
+ ps.innerHTML=s;
+}
+const pro=new ResizeObserver(drawPlot);pro.observe(ps);
+
+/* ---------- convergencia ---------- */
+const cs=$('cs');
+function drawConv(){
+ if(!cur)return;const W=cs.clientWidth,H=cs.clientHeight,mL=50,mR=14,mT=12,mB=32;
+ const kmax=Math.min(60,Math.max(8,...M.map(m=>R[m.k].S.length)));
+ const X=i=>mL+(i-1)/(kmax-1)*(W-mL-mR),Y=e=>mT+(-e)/16*(H-mT-mB);
+ let s='';for(let e=0;e>=-16;e-=4)s+=`<line x1="${mL}" x2="${W-mR}" y1="${Y(e)}" y2="${Y(e)}" stroke="var(--grid)"/><text x="${mL-6}" y="${Y(e)+4}" text-anchor="end">${e===0?'1':'10'+String(e).replace('-','⁻').replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c])}</text>`;
+ const step=kmax>30?10:5;for(let i=step;i<=kmax;i+=step)s+=`<text x="${X(i)}" y="${H-10}" text-anchor="middle">${i}</text>`;
+ s+=`<text x="${W-mR}" y="${H-10}" text-anchor="end" style="font-size:12px">iteración</text>`;
+ if(Number.isFinite(alpha)){
+  const order=M.map((m,i)=>i).sort((p,q)=>(p===mi)-(q===mi));
+  for(const i of order){const S=R[M[i].k].S.slice(0,kmax);let d='';S.forEach((q,j)=>{const e=Math.log10(Math.max(1e-16,Math.abs(q.x-alpha)));if(!Number.isFinite(e))return;d+=(d?'L':'M')+X(j+1).toFixed(1)+' '+Y(Math.min(0.5,e)).toFixed(1)});
+   s+=`<path d="${d}" fill="none" stroke="${COL(i)}" stroke-width="${i===mi?3.2:1.4}" opacity="${i===mi?1:.55}"/>`}
+  const q=R[M[mi].k].S[k-1];if(q&&k<=kmax){const e=Math.log10(Math.max(1e-16,Math.abs(q.x-alpha)));if(Number.isFinite(e))s+=`<circle cx="${X(k)}" cy="${Y(Math.min(.5,e))}" r="5.5" fill="${COL(mi)}" stroke="var(--bg)" stroke-width="2"/>`}
+ }
+ cs.innerHTML=s;
+}
+const cro=new ResizeObserver(drawConv);cro.observe(cs);
+
+/* ---------- lecturas y tabla ---------- */
+function render(){
+ const r=R[M[mi].k];if(!r)return;const st=r.S[k-1];
+ $('rX').textContent=st?nf(st.x,12):'—';$('rK').textContent=k;$('rE').textContent=st?st.ne:'—';
+ $('rErr').textContent=st&&Number.isFinite(alpha)?sci(Math.abs(st.x-alpha)):'—';
+ const done=k>=r.S.length;$('rS').innerHTML=!done?'en curso':r.ok?(Number.isFinite(alpha)&&Math.abs(r.S[r.S.length-1].x-alpha)>1e-6?'<span class="no">convergencia falsa</span>':'<span class="ok">convergió</span>'):'<span class="no">falló</span>';
+ if(done&&!r.ok)$('msg').textContent=M[mi].n+': '+r.why+'.';else if($('msg').textContent.startsWith(M[mi].n)||M.some(m=>$('msg').textContent.startsWith(m.n)))$('msg').textContent='';
+ const cap={bis:'La franja es el intervalo que contiene la raíz; cada paso lo parte a la mitad.',fp:'La recta une los extremos del intervalo; donde corta al eje está el nuevo punto. Un extremo puede quedarse fijo mucho tiempo.',ill:'Como falsa posición, pero si un extremo se queda fijo se reduce a la mitad su altura, y la recta se inclina hacia la raíz.',new:'La tangente en el punto actual corta al eje en el siguiente punto. Es muy rápido cerca de la raíz, pero puede escaparse lejos de ella.',sec:'La recta pasa por los dos últimos puntos: es una tangente aproximada que no necesita derivada.'};
+ $('pcap').textContent=cap[M[mi].k];
+ $('tb').innerHTML=r.S.slice(0,Math.max(k,1)).map((q,i)=>`<tr class="${i===k-1?'cur':''}"><td>${i+1}</td><td>${nf(q.x,12)}</td><td>${sci(q.fx)}</td><td>${Number.isFinite(alpha)?sci(Math.abs(q.x-alpha)):'—'}</td></tr>`).join('');
+ const row=$('tb').querySelector('tr.cur');if(row){const t=row.closest('.tbl');t.scrollTop=row.offsetTop-t.clientHeight/2}
+ $('bPlay').textContent=timer?'Pausa':'Reproducir';
+ drawPlot();drawConv();
+}
+function bars(){
+ const rs=M.map((m,i)=>{const r=R[m.k];const last=r.S[r.S.length-1];const good=r.ok&&last&&(!Number.isFinite(alpha)||Math.abs(last.x-alpha)<1e-6);return{i,n:m.n,v:good?r.ne:null,why:r.ok?'convergencia falsa':(r.why.startsWith('no converge')?'no converge':r.why)}});
+ const mx=Math.max(1,...rs.map(r=>r.v||0));
+ $('bars').innerHTML=rs.map(r=>`<div class="bar"><span class="n">${r.n}</span><div class="t">${r.v?`<div style="width:${(r.v/mx*100).toFixed(1)}%;background:var(--m${r.i})"></div>`:''}</div><span class="v">${r.v?r.v+' eval.':`<span class="no">${esc(r.why)}</span>`}</span></div>`).join('');
+}
+function stop(){if(timer){clearInterval(timer);timer=null}}
+function step(d){const n=R[M[mi].k].S.length;k=Math.max(1,Math.min(n,k+d));render()}
+$('bNext').onclick=()=>{stop();step(1)};$('bPrev').onclick=()=>{stop();step(-1)};
+$('bReset').onclick=()=>{stop();k=1;render()};
+$('bPlay').onclick=()=>{if(timer){stop();render();return}if(k>=R[M[mi].k].S.length)k=0;timer=setInterval(()=>{if(k>=R[M[mi].k].S.length){stop();render();return}step(1)},matchMedia('(prefers-reduced-motion: reduce)').matches?250:650);render()};
+$('mseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;mi=+b.dataset.i;[...$('mseg').children].forEach((x,i)=>x.setAttribute('aria-pressed',i===mi));stop();k=1;$('msg').textContent='';render()};
+$('fsel').onchange=e=>setF(+e.target.value);
+for(const id of['ia','ib','fexpr'])$(id).addEventListener('change',compute);
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;if(e.key==='ArrowRight'){stop();step(1)}if(e.key==='ArrowLeft'){stop();step(-1)}});
+
+/* ---------- TCP ---------- */
+const SB=1460*8;
+const Xtcp=(p,R)=>SB/(R*Math.sqrt(2*p/3)+4*R*3*Math.sqrt(3*p/8)*p*(1+32*p*p));
+const dD=(p,R)=>R*Math.sqrt(2/3)*.5*p**-.5+4*R*3*Math.sqrt(3/8)*(1.5*p**.5+112*p**2.5);
+const rateOf=v=>Math.round(.5*Math.pow(200,v/100)*10)/10;
+function solveTcp(R,Xs,met,log){
+ const g=log?(u=>Math.log(Xtcp(Math.exp(u),R))-Math.log(Xs)):(p=>Xtcp(p,R)-Xs);
+ const dg=log?(u=>-dD(Math.exp(u),R)*Math.exp(u)/(SB/Xtcp(Math.exp(u),R))):(p=>-SB*dD(p,R)/(SB/Xtcp(p,R))**2);
+ const a=log?Math.log(1e-9):1e-9,b=log?Math.log(.5):.5;
+ const r=run(met,g,dg,a,b);const last=r.S[r.S.length-1];if(!r.ok||!last||!Number.isFinite(last.x))return null;
+ return{p:log?Math.exp(last.x):last.x,ne:last.ne};
+}
+const ts=$('ts');let tcpState=null;
+function tcp(){
+ const R=+$('sRtt').value/1000,mb=rateOf(+$('sRate').value),Xs=mb*1e6;
+ $('oRtt').textContent=$('sRtt').value+' ms';$('oRate').textContent=nf(mb,mb<10?1:0)+' Mb/s';
+ const ref=solveTcp(R,Xs,'sec',true);
+ if(!ref||ref.p>=.5){$('tP').textContent='> 50 %';$('tSub').textContent='Con estos valores, TCP alcanza la velocidad incluso con pérdidas muy altas.'}
+ else{$('tP').textContent=(ref.p*100<.01?sci(ref.p*100):nf(ref.p*100,ref.p*100<1?3:2))+' %';$('tSub').textContent=`Aproximadamente 1 paquete perdido de cada ${Math.round(1/ref.p).toLocaleString('es')}. Resuelto con la secante en escala logarítmica, ${ref.ne} evaluaciones.`}
+ $('tMeth').innerHTML=M.map(m=>{const L=solveTcp(R,Xs,m.k,false),G=solveTcp(R,Xs,m.k,true);const okL=L&&ref&&Math.abs(L.p-ref.p)<=1e-6*ref.p,okG=G&&ref&&Math.abs(G.p-ref.p)<=1e-6*ref.p;
+  return `<tr><td>${m.n}</td><td>${okL?`<span class="ok">✓</span> ${L.ne}`:'<span class="no">falla</span>'}</td><td>${okG?`<span class="ok">✓</span> ${G.ne}`:'<span class="no">falla</span>'}</td></tr>`}).join('');
+ tcpState={R,Xs,p:ref?ref.p:NaN};drawTcp();
+}
+function drawTcp(){
+ if(!tcpState)return;const W=ts.clientWidth,H=ts.clientHeight,mL=58,mR=16,mT=14,mB=34;const pts=[];
+ for(let r=5;r<=400;r+=5){const q=solveTcp(r/1000,tcpState.Xs,'sec',true);if(q)pts.push([r,Math.min(.5,q.p)])}
+ const lg=pts.map(p=>Math.log10(p[1]*100));let y0=Math.floor(Math.min(...lg)),y1=Math.ceil(Math.max(...lg));if(y1===y0)y1++;
+ const X=r=>mL+(r-5)/395*(W-mL-mR),Y=v=>mT+(y1-v)/(y1-y0)*(H-mT-mB);
+ let s='';for(let e=y0;e<=y1;e++)s+=`<line x1="${mL}" x2="${W-mR}" y1="${Y(e)}" y2="${Y(e)}" stroke="var(--grid)"/><text x="${mL-6}" y="${Y(e)+4}" text-anchor="end">${nf(10**e,Math.max(0,-e))} %</text>`;
+ for(let r=100;r<=400;r+=100)s+=`<text x="${X(r)}" y="${H-10}" text-anchor="${r===400?'end':'middle'}">${r} ms</text>`;
+ s+=`<path d="${pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(Math.log10(p[1]*100)).toFixed(1)).join('')}" fill="none" stroke="var(--pru)" stroke-width="2.8"/>`;
+ if(Number.isFinite(tcpState.p)&&tcpState.p<.5)s+=`<circle cx="${X(tcpState.R*1000)}" cy="${Y(Math.log10(tcpState.p*100))}" r="7" fill="var(--car)" stroke="var(--bg)" stroke-width="2.5"/>`;
+ ts.innerHTML=s;
+}
+const tro=new ResizeObserver(drawTcp);tro.observe(ts);
+['sRtt','sRate'].forEach(id=>$(id).addEventListener('input',tcp));
+
+/* ---------- Erlang B ---------- */
+const es=$('es');let erl=null;
+const blockOf=v=>v/10;
+function erlang(){
+ const A=+$('sA').value,Bt=blockOf(+$('sB').value)/100;
+ $('oA').textContent=A+' Erlang';$('oB').textContent=nf(Bt*100,1)+' %';
+ const Bs=[1];let n=0;while(Bs[n]>Bt&&n<2000){n++;Bs.push(A*Bs[n-1]/(n+A*Bs[n-1]))}
+ for(let j=n+1;j<=n+8;j++)Bs.push(A*Bs[j-1]/(j+A*Bs[j-1]));
+ $('eN').textContent=n+' canales';
+ $('eSub').textContent=`Con ${n} canales se bloquea el ${nf(Bs[n]*100,3)} % de las llamadas; con ${n-1} sería el ${nf(Bs[n-1]*100,3)} %, por encima del límite.`;
+ erl={A,Bt,n,Bs};drawErl();
+}
+function drawErl(){
+ if(!erl)return;const W=es.clientWidth,H=es.clientHeight,mL=50,mR=14,mT=14,mB=34;const{n,Bs,Bt}=erl;
+ const lo=Math.max(1,n-(W<520?6:10)),hi=n+(W<520?4:7);const vals=[];for(let j=lo;j<=hi;j++)vals.push([j,Bs[j]*100]);
+ const ym=Math.max(Bt*100*2.2,...vals.map(v=>v[1]))*1.05;const bw=(W-mL-mR)/vals.length;
+ const Y=v=>mT+(1-v/ym)*(H-mT-mB);let s='';
+ const st=ym>20?10:ym>8?2:ym>2?.5:ym>.8?.2:.05;for(let v=0;v<=ym;v+=st)s+=`<line x1="${mL}" x2="${W-mR}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${mL-6}" y="${Y(v)+4}" text-anchor="end">${nf(v,st<.5?2:st<1?1:0)} %</text>`;
+ vals.forEach(([j,v],i)=>{const x=mL+i*bw+bw*.15,h=Y(0)-Y(Math.min(v,ym));s+=`<rect x="${x}" y="${Y(Math.min(v,ym))}" width="${bw*.7}" height="${Math.max(0,h)}" rx="3" fill="${j===n?'var(--pru)':'color-mix(in srgb,var(--pru) 28%,transparent)'}"/>`;
+  if(W>=520||j%2===n%2)s+=`<text x="${x+bw*.35}" y="${H-12}" text-anchor="middle" style="${j===n?'fill:var(--ink);font-weight:700':''}">${j}</text>`});
+ s+=`<line x1="${mL}" x2="${W-mR}" y1="${Y(Bt*100)}" y2="${Y(Bt*100)}" stroke="var(--car)" stroke-width="2" stroke-dasharray="6 4"/><text x="${W-mR-4}" y="${Y(Bt*100)-7}" text-anchor="end" style="fill:var(--car);font-weight:600">límite ${nf(Bt*100,1)} %</text>`;
+ es.innerHTML=s;
+}
+const ero=new ResizeObserver(drawErl);ero.observe(es);
+['sA','sB'].forEach(id=>$(id).addEventListener('input',erlang));
+
+setF(0);k=2;render();tcp();erlang();
+}
+</script>
+</body>
+</html>
