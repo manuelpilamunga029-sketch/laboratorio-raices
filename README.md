@@ -2,6 +2,8 @@
 
 Métodos numéricos de búsqueda de raíces aplicados a problemas de ingeniería de redes: comparación experimental de **bisección, falsa posición, Illinois, Newton-Raphson, secante y Brent**, con dos casos de aplicación: la inversión de la **ecuación de throughput de TCP** y el dimensionamiento de enlaces con la **función de Erlang B**.
 
+**Artículo:** [articulo.pdf](articulo.pdf) · [versión Word](articulo.docx) — *Desempeño de métodos numéricos de búsqueda de raíces en problemas de ingeniería de redes: estudio experimental con la ecuación de throughput de TCP y la función de Erlang B continua*.
+
 **Aplicación interactiva:** https://manuelpilamunga029-sketch.github.io/laboratorio-raices/
 
 La aplicación permite:
@@ -14,6 +16,7 @@ La aplicación permite:
 
 | Archivo | Descripción |
 |---|---|
+| `articulo.pdf`, `articulo.docx` | Artículo de investigación en formato IEEE |
 | `index.html` | Aplicación web interactiva (funciona sola en cualquier navegador) |
 | `metodos.py` | Implementación de los métodos y del orden computacional de convergencia (COC) |
 | `experimentos.py` | Experimentos completos: banco de 10 funciones, robustez Monte Carlo, caso TCP y caso Erlang B |
